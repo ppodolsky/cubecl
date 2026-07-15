@@ -32,12 +32,27 @@ pub struct GpuResource {
     pub binding: *mut std::ffi::c_void,
     /// The size of the resource.
     pub size: u64,
+    /// The CUDA stream that owns this resource.
+    ///
+    /// External CUDA libraries must enqueue work on this stream to preserve
+    /// CubeCL's dependency ordering without a device-wide synchronization.
+    pub stream: cudarc::driver::sys::CUstream,
 }
 
 impl GpuResource {
     /// Creates a new [`GpuResource`].
-    pub fn new(ptr: u64, binding: *mut std::ffi::c_void, size: u64) -> Self {
-        Self { ptr, binding, size }
+    pub fn new(
+        ptr: u64,
+        binding: *mut std::ffi::c_void,
+        size: u64,
+        stream: cudarc::driver::sys::CUstream,
+    ) -> Self {
+        Self {
+            ptr,
+            binding,
+            size,
+            stream,
+        }
     }
 }
 
@@ -159,6 +174,7 @@ impl ComputeStorage for GpuStorage {
             *ptr,
             ptr as *const cudarc::driver::sys::CUdeviceptr as *mut std::ffi::c_void,
             size,
+            self.stream,
         )
     }
 
